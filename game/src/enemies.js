@@ -69,17 +69,26 @@ export function encounterFor(rng, floor, nodeType) {
   const pool = floor <= 4 ? early : floor <= 9 ? mid : late;
   const count = floor <= 2 ? 1 : floor >= 9 && rng.chance(0.18) ? 3 : rng.chance(0.48) ? 2 : 1;
   const out = [];
-  for (let i = 0; i < count; i++) out.push(rng.pick(pool));
+  for (let i = 0; i < count; i++) {
+    let pick = rng.pick(pool);
+    // Encounter budget: never two summoners or two block-walls at once.
+    if ((pick === "orchidwitch" || pick === "terragolem") && out.includes(pick)) pick = "sporewisp";
+    out.push(pick);
+  }
   if (count === 3 && out.every((e) => e === "terragolem")) out[2] = "sporewisp";
   return out;
 }
 export function spawnEnemy(rng, id, floor, ascension = 0) {
   const d = ENEMIES[id];
-  const scaleHp = 1 + Math.max(0, floor - 1) * 0.03 + ascension * 0.12;
+  const scaleHp = (floor <= 4 ? 0.85 : 1) + Math.max(0, floor - 1) * 0.03 + ascension * 0.12;
   const hp = Math.round(rng.int(d.hp[0], d.hp[1]) * scaleHp);
   return {
     id, name: d.name, kind: d.kind, hp, maxhp: hp, block: 0,
-    venom: 0, vuln: 0, weak: 0, str: 0, step: rng.int(0, d.pattern.length - 1),
+    venom: 0, vuln: 0, weak: 0, str: 0,
+    // Elites/boss open on their telegraphed first move; normals never
+    // open with a summon or a buff the player cannot answer yet.
+    step: d.elite || d.boss ? 0
+      : Math.max(0, d.pattern.findIndex((m) => m.type === "attack" || m.type === "block")),
     intent: null, scale: d.scale, elite: !!d.elite, boss: !!d.boss,
     x: 0, y: 0, flash: 0, lunge: 0, dead: false, born: 0,
   };
@@ -90,7 +99,7 @@ export function nextIntent(enemy, floor, ascension = 0) {
   enemy.step++;
   const bonus = Math.floor(Math.max(0, floor - 1) / 5) + ascension;
   const intent = { ...base };
-  if (intent.type === "attack") intent.amt = base.amt + bonus;
+  if (intent.type === "attack") intent.amt = Math.max(3, base.amt + bonus - (floor <= 3 ? 1 : 0));
   if (intent.type === "block") intent.amt = base.amt + bonus;
   enemy.intent = intent;
   return intent;

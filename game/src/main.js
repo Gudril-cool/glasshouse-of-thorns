@@ -72,6 +72,9 @@ G.fx = (ev) => {
     case "potion": floater("🧪", 640, 300, "#ffe9a8", 34); sfx.heal(); break;
   }
 };
+function deckArchetypes() {
+  return [...new Set(G.deck.map((c) => cardDef(c).arch).filter((a) => a !== "basic"))];
+}
 function gainRelic(id) {
   if (!id || G.relics.includes(id)) return;
   G.relics.push(id);
@@ -86,7 +89,7 @@ G.onVictory = (nodeType) => {
   let gold = nodeType === "boss" ? 0 : nodeType === "elite" ? G.rng.int(55, 80) : G.rng.int(18, 34);
   if (G.relics.includes("goldenrake")) gold = Math.round(gold * 1.25);
   G.gold += gold;
-  healPlayer(G, 4 + (G.relics.includes("wateringcan") ? 6 : 0));
+  healPlayer(G, 6 + (G.relics.includes("wateringcan") ? 6 : 0));
   const gotPotion = nodeType !== "boss" && G.rng.chance(0.4) && gainPotion();
   setTimeout(() => {
     if (nodeType === "boss") {
@@ -98,9 +101,9 @@ G.onVictory = (nodeType) => {
     if (relic) gainRelic(relic);
     G.reward = {
       title: nodeType === "elite" ? "☠ ELITE PRUNED!" : "✿ VICTORY",
-      sub: `+${gold} gold${gotPotion ? " · +1 potion" : ""} · mended ${4 + (G.relics.includes("wateringcan") ? 6 : 0)} HP — the way up is open.`,
+      sub: `+${gold} gold${gotPotion ? " · +1 potion" : ""} · mended ${6 + (G.relics.includes("wateringcan") ? 6 : 0)} HP — the way up is open.`,
       relic,
-      choices: rollCardChoices(G.rng, 3, nodeType === "elite" ? 0.12 : 0).map((id) => cardInstance(id)),
+      choices: rollCardChoices(G.rng, 3, nodeType === "elite" ? 0.12 : 0, deckArchetypes()).map((id) => cardInstance(id)),
     };
     G.screen = "reward"; sfx.win();
   }, 950);
@@ -126,7 +129,7 @@ function enterNode(row, idx) {
   if (node.type === "combat" || node.type === "elite" || node.type === "boss") {
     G.screen = "combat"; startCombat(G, node.type);
   } else if (node.type === "shop") {
-    const choices = rollCardChoices(G.rng, 5, 0.05);
+    const choices = rollCardChoices(G.rng, 5, 0.05, deckArchetypes());
     G.shop = {
       cards: choices.map((id) => ({ inst: cardInstance(id), price: cardPrice(cardDef(cardInstance(id)), G.rng), sold: false })),
       relic: rollRelic(G.rng, G.relics), relicPrice: G.rng.int(150, 190), relicSold: false,

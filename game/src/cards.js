@@ -23,7 +23,7 @@ const C = (id, name, cost, type, rarity, arch, art, text, fx, upText, upFx) =>
 export const CARDS = {};
 for (const c of [
   C("prune", "Prune", 1, "attack", "basic", "basic", "shears",
-    "Deal 6 damage.", { dmg: 6 }, "Deal 9 damage.", { dmg: 9 }),
+    "Deal 7 damage.", { dmg: 7 }, "Deal 10 damage.", { dmg: 10 }),
   C("hedge", "Hedge Wall", 1, "skill", "basic", "basic", "hedge",
     "Gain 5 Block.", { block: 5 }, "Gain 8 Block.", { block: 8 }),
   C("seedling", "Seedling", 0, "skill", "basic", "bloom", "sprout",
@@ -49,7 +49,7 @@ for (const c of [
     "Gain 30 Block. Gain 6 Thorns. Draw 1.", { block: 30, thorns: 6, draw: 1 }),
   C("riposte", "Verdant Riposte", 1, "attack", "uncommon", "thorn", "riposte",
     "Deal damage equal to your Block (min 5).", { dmgFromBlock: 5 },
-    "Deal damage equal to your Block + 6.", { dmgFromBlock: 11 }),
+    "Deal damage equal to your Block + 6.", { dmgFromBlock: 5, blockBonus: 6 }),
 
   // ---- Bloom: draw, energy, exhaust synergies ----
   C("pollinate", "Pollinate", 0, "skill", "common", "bloom", "pollen",
@@ -85,8 +85,8 @@ for (const c of [
     "Apply 2 Weak and 2 Vulnerable.", { weak: 2, vuln: 2 },
     "Apply 3 Weak and 3 Vulnerable.", { weak: 3, vuln: 3 }),
   C("catalyst", "Catalyst Bloom", 1, "skill", "uncommon", "venom", "catalyst",
-    "Double an enemy's Venom.", { doubleVenom: 1 },
-    "Triple an enemy's Venom.", { tripleVenom: 1 }),
+    "Double an enemy's Venom. Exhaust.", { doubleVenom: 1, exhaust: 1 },
+    "Triple an enemy's Venom. Exhaust.", { tripleVenom: 1, exhaust: 1 }),
   C("venomfang", "Venomfang Shears", 2, "attack", "uncommon", "venom", "fang",
     "Deal 8 damage. Apply Venom equal to damage dealt.", { dmg: 8, venomEqDmg: 1 },
     "Deal 11 damage. Apply Venom equal to damage dealt.", { dmg: 11, venomEqDmg: 1 }),
@@ -101,8 +101,8 @@ for (const c of [
   C("sunblade", "Sunblade Arc", 2, "attack", "common", "sun", "sunblade",
     "Deal 14 damage.", { dmg: 14 }, "Deal 19 damage.", { dmg: 19 }),
   C("dawnlight", "Dawnlight", 1, "skill", "common", "sun", "dawn",
-    "Heal 5 HP. Gain 5 Block.", { heal: 5, block: 5 },
-    "Heal 8 HP. Gain 7 Block.", { heal: 8, block: 7 }),
+    "Heal 5 HP. Gain 5 Block. Exhaust.", { heal: 5, block: 5, exhaust: 1 },
+    "Heal 8 HP. Gain 7 Block. Exhaust.", { heal: 8, block: 7, exhaust: 1 }),
   C("solarflare", "Solar Flare", 2, "attack", "uncommon", "sun", "flare",
     "Deal 9 damage to ALL enemies. Apply 1 Weak.", { aoe: 9, aoeWeak: 1 },
     "Deal 12 damage to ALL enemies. Apply 2 Weak.", { aoe: 12, aoeWeak: 2 }),
@@ -145,14 +145,21 @@ export function cardName(inst) { const d = CARDS[inst.id]; return d.name + (inst
 export function draftPool() {
   return Object.values(CARDS).filter((c) => c.rarity !== "basic");
 }
-export function rollCardChoices(rng, n = 3, rareBoost = 0) {
+export function rollCardChoices(rng, n = 3, rareBoost = 0, biasArch = []) {
   const pool = draftPool();
   const out = [];
   let guard = 0;
   while (out.length < n && guard++ < 200) {
     const roll = rng();
     const rarity = roll < 0.08 + rareBoost ? "rare" : roll < 0.42 + rareBoost ? "uncommon" : "common";
-    const cand = rng.pick(pool.filter((c) => c.rarity === rarity));
+    let cands = pool.filter((c) => c.rarity === rarity);
+    // Drafts lean toward archetypes already in the deck, so synergy
+    // cards are real choices instead of dead picks.
+    if (biasArch.length && rng.chance(0.55)) {
+      const biased = cands.filter((c) => biasArch.includes(c.arch));
+      if (biased.length) cands = biased;
+    }
+    const cand = rng.pick(cands);
     if (cand && !out.includes(cand.id)) out.push(cand.id);
   }
   return out;

@@ -148,7 +148,7 @@ export function playCard(G, handIndex) {
   applyCardFx(G, inst, fx);
   if (def.cost === 0 && c.powers.bloomheart) {
     drawCards(G, 1);
-    if (fx.block) { /* upgraded bloomheart handled below */ }
+    if (c.powers.bloomheartBlock) gainBlock(G, c.powers.bloomheartBlock);
     log(G, "Bloomheart draws a card.");
   }
   if (G.relics.includes("stormbell") && c.cardsPlayedThisTurn % 3 === 0) {
@@ -175,7 +175,7 @@ function applyCardFx(G, inst, fx) {
     }
   }
   if (fx.dmgFromBlock) {
-    dealtToTarget += damageEnemy(G, target, Math.max(fx.dmgFromBlock, c.block) + str);
+    dealtToTarget += damageEnemy(G, target, Math.max(fx.dmgFromBlock, c.block + (fx.blockBonus || 0)) + str);
   }
   if (fx.dmg) {
     const hits = fx.hits || 1;
@@ -200,7 +200,7 @@ function applyCardFx(G, inst, fx) {
   if (fx.vuln && target && !target.dead) { target.vuln += fx.vuln; G.fx({ type: "status", label: "Vulnerable", enemy: target }); }
   if (fx.weak && target && !target.dead) { target.weak += fx.weak; G.fx({ type: "status", label: "Weak", enemy: target }); }
   if (fx.aoeWeak) for (const e of aliveEnemies(G)) e.weak += fx.aoeWeak;
-  if (fx.block) gainBlock(G, fx.block);
+  if (fx.block && !fx.power) gainBlock(G, fx.block);
   if (fx.draw) drawCards(G, fx.draw);
   if (fx.energy) c.energy += fx.energy;
   if (fx.energyNext) c.energyNext += fx.energyNext;
@@ -211,6 +211,7 @@ function applyCardFx(G, inst, fx) {
   if (fx.power) {
     c.powers[fx.power] = (c.powers[fx.power] || 0) + (fx.power === "overgrow" || fx.power === "bloomheart" ? 1 : fx.amt);
     if (fx.power === "ironbark") c.powers.ironbark = fx.amt;
+    if (fx.power === "bloomheart" && fx.block) c.powers.bloomheartBlock = 3;
     if (fx.power === "plague") c.powers.plague = fx.amt;
     log(G, `${cardDef(inst).name} takes root.`);
   }
@@ -254,7 +255,7 @@ function enemyAct(G, e) {
     log(G, `${e.name} hardens its bark (+${intent.amt} Block).`);
   } else if (intent.type === "buff") {
     const amt = parseInt((intent.label || "").match(/\d+/)?.[0] || "2", 10);
-    e.str += amt;
+    e.str = Math.min(6, e.str + amt);
     G.fx({ type: "status", label: `+${amt} Strength`, enemy: e });
     log(G, `${e.name} grows stronger (+${amt} Strength).`);
   } else if (intent.type === "debuff") {

@@ -18,15 +18,16 @@ export function drawTitle(G, ctx) {
     640, 222, 620, 26, 18, "#eef4e6", "center", 600);
   button(G, ctx, 500, 348, 280, 64, "🌱  BEGIN THE CLIMB", "newRun", { primary: true, size: 22 });
   if (G.ascension > 0) text(ctx, `Ascension ${G.ascension}: the glasshouse remembers you. Enemies grow stronger.`, 640, 438, 16, "#ffb35c", "center", 800);
-  panel(ctx, 320, 470, 640, 150, "rgba(10,26,18,0.78)", "rgba(217,180,92,0.4)");
-  text(ctx, "HOW TO PLAY", 640, 496, 17, "#ffe9a8", "center", 900);
+  panel(ctx, 300, 462, 680, 172, "rgba(10,26,18,0.78)", "rgba(217,180,92,0.4)");
+  text(ctx, "HOW TO PLAY", 640, 488, 17, "#ffe9a8", "center", 900);
   const lines = [
     "🗺  Choose your path up the branching map — elites drop relics.",
     "🃏  Each turn: 3 energy, draw 5. Click cards (1-9), click an enemy to target it.",
     "⚔  The bubble above an enemy is its intent. Block it, weaken it, or kill it first.",
     "✿  Win cards, relics and gold; rest to heal or upgrade; boss on floor 15.",
+    "☠ Venom ticks through Block · Vulnerable +50% damage taken · Weak −25% dealt · 🌵 Thorns bite attackers.",
   ];
-  lines.forEach((l, i) => text(ctx, l, 640, 526 + i * 24, 15.5, "#e8f0e4", "center", 600));
+  lines.forEach((l, i) => text(ctx, l, 640, 516 + i * 23, 15, "#e8f0e4", "center", 600));
   drawFx(G, ctx);
 }
 export function mapNodePos(node) {
